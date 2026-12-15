@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import type { User as UserModel } from '../shared/models/user';
 import { fetchUser } from '../shared/services/hackernews-api';
+import { sanitizeHtml } from '../shared/utils/sanitize';
 import { Loader } from '../shared/components/Loader/Loader';
 import { ErrorMessage } from '../shared/components/ErrorMessage/ErrorMessage';
 import './User.scss';
@@ -65,7 +66,7 @@ export function User() {
           </div>
           {user.about && (
             <div className="other-details">
-              <p dangerouslySetInnerHTML={{ __html: user.about }} />
+              <p dangerouslySetInnerHTML={{ __html: sanitizeHtml(user.about) }} />
             </div>
           )}
         </div>

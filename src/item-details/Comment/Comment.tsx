@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Comment as CommentModel } from '../../shared/models/comment';
+import { sanitizeHtml } from '../../shared/utils/sanitize';
 import './Comment.scss';
 
 interface CommentProps {
@@ -36,7 +37,10 @@ export function Comment({ comment }: CommentProps) {
       </div>
       <div className="comment-tree">
         <div hidden={collapse}>
-          <div className="comment-text" dangerouslySetInnerHTML={{ __html: comment.content }} />
+          <div
+            className="comment-text"
+            dangerouslySetInnerHTML={{ __html: sanitizeHtml(comment.content) }}
+          />
           {comment.comments && comment.comments.length > 0 && (
             <ul className="subtree">
               {comment.comments.map((subComment) => (

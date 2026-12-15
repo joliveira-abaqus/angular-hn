@@ -4,6 +4,7 @@ import type { Story } from '../shared/models/story';
 import { fetchItemContent } from '../shared/services/hackernews-api';
 import { useSettings } from '../shared/context/SettingsContext';
 import { formatCommentCount } from '../shared/utils/comment';
+import { sanitizeHtml } from '../shared/utils/sanitize';
 import { Loader } from '../shared/components/Loader/Loader';
 import { ErrorMessage } from '../shared/components/ErrorMessage/ErrorMessage';
 import { Comment } from './Comment/Comment';
@@ -136,7 +137,7 @@ export function ItemDetails() {
                     : 0;
                 return (
                   <div key={index} className="pollContent">
-                    <div dangerouslySetInnerHTML={{ __html: pollResult.content }} />
+                    <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(pollResult.content) }} />
                     <div className="subtext">{pollResult.points} points</div>
                     <div className="pollBar" style={{ width: `${widthPercent}%` }} />
                   </div>
@@ -146,7 +147,10 @@ export function ItemDetails() {
           )}
 
           {item.content && (
-            <p className="subject" dangerouslySetInnerHTML={{ __html: item.content }} />
+            <p
+              className="subject"
+              dangerouslySetInnerHTML={{ __html: sanitizeHtml(item.content) }}
+            />
           )}
 
           <ul className="comment-list">
