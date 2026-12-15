@@ -1,16 +1,18 @@
 language: node_js
 node_js:
-  - "6.9"
+  - "20"
 
 branches:
   only:
+    - main
     - master
 
 before_script:
   - npm install -g firebase-tools
-  - npm install -g @angular/cli
 
 script:
+  - npm run lint
+  - npm test
   - npm run build
 
 after_success:
