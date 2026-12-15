@@ -18,33 +18,55 @@ const MIME_TYPES: Record<string, string> = {
  */
 function staticSrcAssetsPlugin(): Plugin {
   const srcDir = path.resolve(__dirname, 'src');
+  const assetsDir = path.resolve(srcDir, 'assets');
   const distDir = path.resolve(__dirname, 'dist');
+  const allowedRootFiles: Record<string, string> = {
+    '/favicon.ico': path.resolve(srcDir, 'favicon.ico'),
+    '/manifest.json': path.resolve(srcDir, 'manifest.json'),
+  };
 
   return {
     name: 'static-src-assets',
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
-        const urlPath = (req.url || '').split('?')[0];
-        const isAllowed =
-          urlPath === '/favicon.ico' ||
-          urlPath === '/manifest.json' ||
-          urlPath.startsWith('/assets/');
-
-        if (!isAllowed) {
+        const rawPath = (req.url || '').split('?')[0];
+        let urlPath: string;
+        try {
+          urlPath = decodeURIComponent(rawPath);
+        } catch {
           next();
           return;
         }
 
-        const filePath = path.join(srcDir, urlPath.slice(1));
-        if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
-          const ext = path.extname(filePath).toLowerCase();
-          if (MIME_TYPES[ext]) {
-            res.setHeader('Content-Type', MIME_TYPES[ext]);
+        let resolvedPath: string | null = null;
+        if (urlPath in allowedRootFiles) {
+          resolvedPath = allowedRootFiles[urlPath];
+        } else if (urlPath.startsWith('/assets/')) {
+          const candidate = path.resolve(assetsDir, urlPath.slice('/assets/'.length));
+          if (candidate.startsWith(assetsDir + path.sep)) {
+            resolvedPath = candidate;
           }
-          fs.createReadStream(filePath).pipe(res);
+        }
+
+        if (!resolvedPath || !fs.existsSync(resolvedPath) || !fs.statSync(resolvedPath).isFile()) {
+          next();
           return;
         }
-        next();
+
+        // Garante que symlinks também não escapem de src/assets ou dos arquivos permitidos
+        const realFilePath = fs.realpathSync(resolvedPath);
+        const realAssetsDir = fs.realpathSync(assetsDir);
+        const isAllowedRoot = Object.values(allowedRootFiles).includes(resolvedPath);
+        if (!isAllowedRoot && !realFilePath.startsWith(realAssetsDir + path.sep)) {
+          next();
+          return;
+        }
+
+        const ext = path.extname(realFilePath).toLowerCase();
+        if (MIME_TYPES[ext]) {
+          res.setHeader('Content-Type', MIME_TYPES[ext]);
+        }
+        fs.createReadStream(realFilePath).pipe(res);
       });
     },
     writeBundle() {
